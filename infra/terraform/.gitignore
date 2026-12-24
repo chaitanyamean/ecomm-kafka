@@ -1,0 +1,5 @@
+# Terraform provider binaries and local state — never commit these
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan

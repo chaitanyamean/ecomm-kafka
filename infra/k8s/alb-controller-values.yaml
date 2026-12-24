@@ -1,0 +1,26 @@
+# Helm values for AWS Load Balancer Controller
+# Install command (run after terraform apply + kubeconfig update):
+#
+#   helm repo add eks https://aws.github.io/eks-charts
+#   helm repo update
+#   helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+#     -n kube-system \
+#     -f infra/k8s/alb-controller-values.yaml
+#
+# Replace order-saga with your cluster name if changed.
+
+clusterName: order-saga
+
+serviceAccount:
+  create: false                        # we already created it in 07-ingress.yaml
+  name: aws-load-balancer-controller
+
+replicaCount: 1                        # 1 replica is fine for learning
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

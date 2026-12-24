@@ -1,0 +1,46 @@
+# ── AWS Load Balancer Controller — ServiceAccount ─────────────────────────────
+# The controller pod uses this SA to call AWS APIs via IRSA.
+# The role ARN comes from terraform output: alb_controller_role_arn
+# Replace ACCOUNT_ID and ROLE_ARN below after terraform apply.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aws-load-balancer-controller
+  namespace: kube-system
+  annotations:
+    # IRSA: links this SA to the IAM role created in the EKS Terraform module
+    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/order-saga-alb-controller-role
+
+---
+# ── Ingress — exposes only order-service on port 8080 publicly ────────────────
+# inventory-service and payment-service stay ClusterIP (internal Kafka consumers).
+# The ALB controller watches for Ingress objects with this annotation and
+# provisions an Application Load Balancer automatically.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: order-saga-ingress
+  namespace: order-saga
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing      # public ALB
+    alb.ingress.kubernetes.io/target-type: ip              # route directly to pod IPs
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    # Health check matches the Spring Boot root path (returns 404 but that's fine,
+    # ALB health check only needs a TCP/HTTP response — set to /orders for a real path
+    alb.ingress.kubernetes.io/healthcheck-path: /orders
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "10"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: order-service
+                port:
+                  number: 80
