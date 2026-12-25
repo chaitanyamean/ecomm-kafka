@@ -1,0 +1,260 @@
+<svg viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg" font-family="monospace, sans-serif">
+  <!-- Background -->
+  <rect width="1200" height="900" fill="#0d1117"/>
+
+  <!-- Title -->
+  <text x="600" y="38" fill="#e6edf3" font-size="20" font-weight="bold" text-anchor="middle">Order Saga — AWS EKS Architecture</text>
+  <text x="600" y="58" fill="#8b949e" font-size="12" text-anchor="middle">Terraform · EKS · Kafka · OTel · KubeOpsPilot</text>
+
+  <!-- ── AWS Cloud boundary ── -->
+  <rect x="20" y="70" width="880" height="790" rx="12" fill="none" stroke="#f0883e" stroke-width="1.5" stroke-dasharray="8,4"/>
+  <text x="40" y="92" fill="#f0883e" font-size="13" font-weight="bold">AWS ap-south-1</text>
+
+  <!-- ── VPC boundary ── -->
+  <rect x="40" y="100" width="840" height="740" rx="10" fill="none" stroke="#388bfd" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="60" y="120" fill="#388bfd" font-size="12">VPC  10.0.0.0/16</text>
+
+  <!-- Public Subnets -->
+  <rect x="60" y="130" width="380" height="80" rx="8" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+  <text x="250" y="148" fill="#3fb950" font-size="11" text-anchor="middle">Public Subnets  (AZ-a: 10.0.4.0/24 · AZ-b: 10.0.5.0/24)</text>
+  <!-- IGW -->
+  <rect x="80" y="155" width="90" height="40" rx="6" fill="#21262d" stroke="#3fb950" stroke-width="1"/>
+  <text x="125" y="171" fill="#3fb950" font-size="10" text-anchor="middle">🌐 IGW</text>
+  <text x="125" y="184" fill="#8b949e" font-size="9" text-anchor="middle">Internet GW</text>
+  <!-- NAT GW -->
+  <rect x="195" y="155" width="90" height="40" rx="6" fill="#21262d" stroke="#3fb950" stroke-width="1"/>
+  <text x="240" y="171" fill="#3fb950" font-size="10" text-anchor="middle">🔀 NAT GW</text>
+  <text x="240" y="184" fill="#8b949e" font-size="9" text-anchor="middle">× 2 AZs</text>
+  <!-- ALB -->
+  <rect x="310" y="155" width="110" height="40" rx="6" fill="#21262d" stroke="#3fb950" stroke-width="1"/>
+  <text x="365" y="171" fill="#3fb950" font-size="10" text-anchor="middle">⚖️ ALB</text>
+  <text x="365" y="184" fill="#8b949e" font-size="9" text-anchor="middle">internet-facing</text>
+
+  <!-- Private Subnets -->
+  <rect x="60" y="225" width="800" height="590" rx="8" fill="#161b22" stroke="#bc8cff" stroke-width="1"/>
+  <text x="460" y="245" fill="#bc8cff" font-size="11" text-anchor="middle">Private Subnets  (AZ-a: 10.0.1.0/24 · AZ-b: 10.0.2.0/24)</text>
+
+  <!-- EKS Cluster boundary -->
+  <rect x="80" y="255" width="760" height="545" rx="8" fill="none" stroke="#f78166" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="100" y="273" fill="#f78166" font-size="12" font-weight="bold">EKS Cluster: order-saga  (k8s 1.32 · 2× t3.small)</text>
+
+  <!-- Namespace box -->
+  <rect x="100" y="280" width="720" height="505" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <text x="460" y="300" fill="#8b949e" font-size="11" text-anchor="middle">namespace: order-saga</text>
+
+  <!-- ── Spring Boot Services row ── -->
+  <!-- order-service -->
+  <rect x="120" y="310" width="175" height="120" rx="8" fill="#161b22" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="207" y="330" fill="#388bfd" font-size="12" font-weight="bold" text-anchor="middle">order-service</text>
+  <text x="207" y="346" fill="#8b949e" font-size="9" text-anchor="middle">Spring Boot · port 8080</text>
+  <rect x="130" y="354" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="207" y="366" fill="#d29922" font-size="9" text-anchor="middle">POST /orders</text>
+  <rect x="130" y="376" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="207" y="388" fill="#f85149" font-size="9" text-anchor="middle">GET /orders/slow-db</text>
+  <rect x="130" y="398" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="207" y="410" fill="#f85149" font-size="9" text-anchor="middle">GET /orders/poison-kafka</text>
+  <text x="207" y="425" fill="#8b949e" font-size="8" text-anchor="middle">HikariCP pool=2</text>
+
+  <!-- inventory-service -->
+  <rect x="320" y="310" width="175" height="120" rx="8" fill="#161b22" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="407" y="330" fill="#388bfd" font-size="12" font-weight="bold" text-anchor="middle">inventory-service</text>
+  <text x="407" y="346" fill="#8b949e" font-size="9" text-anchor="middle">Spring Boot · port 8081</text>
+  <rect x="330" y="354" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="407" y="366" fill="#8b949e" font-size="9" text-anchor="middle">consumes: order-created</text>
+  <rect x="330" y="376" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="407" y="388" fill="#8b949e" font-size="9" text-anchor="middle">consumes: payment-failed</text>
+  <rect x="330" y="398" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="407" y="410" fill="#f85149" font-size="9" text-anchor="middle">GET /inventory/status NPE</text>
+  <text x="407" y="425" fill="#8b949e" font-size="8" text-anchor="middle">no DLT configured</text>
+
+  <!-- payment-service -->
+  <rect x="520" y="310" width="175" height="120" rx="8" fill="#161b22" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="607" y="330" fill="#388bfd" font-size="12" font-weight="bold" text-anchor="middle">payment-service</text>
+  <text x="607" y="346" fill="#8b949e" font-size="9" text-anchor="middle">Spring Boot · port 8082</text>
+  <rect x="530" y="354" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="607" y="366" fill="#8b949e" font-size="9" text-anchor="middle">consumes: inventory-reserved</text>
+  <rect x="530" y="376" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="607" y="388" fill="#8b949e" font-size="9" text-anchor="middle">fail if name has FAIL</text>
+  <rect x="530" y="398" width="155" height="18" rx="3" fill="#21262d"/>
+  <text x="607" y="410" fill="#3fb950" font-size="9" text-anchor="middle">payment-processed/failed</text>
+
+  <!-- Jaeger -->
+  <rect x="720" y="310" width="90" height="120" rx="8" fill="#161b22" stroke="#bc8cff" stroke-width="1.5"/>
+  <text x="765" y="330" fill="#bc8cff" font-size="11" font-weight="bold" text-anchor="middle">Jaeger</text>
+  <text x="765" y="346" fill="#8b949e" font-size="8" text-anchor="middle">all-in-one</text>
+  <text x="765" y="362" fill="#8b949e" font-size="8" text-anchor="middle">OTLP :4318</text>
+  <text x="765" y="378" fill="#8b949e" font-size="8" text-anchor="middle">UI :16686</text>
+  <text x="765" y="394" fill="#8b949e" font-size="8" text-anchor="middle">in-memory</text>
+  <text x="765" y="410" fill="#8b949e" font-size="8" text-anchor="middle">traces</text>
+
+  <!-- OTel arrows from services to Jaeger -->
+  <line x1="295" y1="365" x2="718" y2="365" stroke="#bc8cff" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arr-otel)"/>
+  <line x1="495" y1="372" x2="718" y2="372" stroke="#bc8cff" stroke-width="1" stroke-dasharray="3,2"/>
+  <line x1="695" y1="379" x2="718" y2="379" stroke="#bc8cff" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="560" y="358" fill="#bc8cff" font-size="8">OTLP traces</text>
+
+  <!-- ── Kafka ── -->
+  <rect x="120" y="455" width="420" height="70" rx="8" fill="#161b22" stroke="#d29922" stroke-width="1.5"/>
+  <text x="330" y="475" fill="#d29922" font-size="12" font-weight="bold" text-anchor="middle">Kafka (KRaft · port 9092)</text>
+  <!-- Topics -->
+  <rect x="130" y="482" width="115" height="16" rx="3" fill="#21262d"/>
+  <text x="187" y="493" fill="#8b949e" font-size="8" text-anchor="middle">order-created</text>
+  <rect x="253" y="482" width="130" height="16" rx="3" fill="#21262d"/>
+  <text x="318" y="493" fill="#8b949e" font-size="8" text-anchor="middle">inventory-reserved/failed</text>
+  <rect x="391" y="482" width="140" height="16" rx="3" fill="#21262d"/>
+  <text x="461" y="493" fill="#8b949e" font-size="8" text-anchor="middle">payment-processed/failed</text>
+  <text x="330" y="516" fill="#8b949e" font-size="8" text-anchor="middle">order-released · order-dead-letters</text>
+
+  <!-- Kafka vertical connectors -->
+  <line x1="207" y1="430" x2="207" y2="455" stroke="#d29922" stroke-width="1.5" marker-end="url(#arr-kafka)"/>
+  <line x1="407" y1="430" x2="407" y2="455" stroke="#d29922" stroke-width="1.5" marker-end="url(#arr-kafka)"/>
+  <line x1="407" y1="455" x2="407" y2="430" stroke="#d29922" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-kafka)"/>
+  <line x1="607" y1="430" x2="540" y2="455" stroke="#d29922" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-kafka)"/>
+
+  <!-- ── Postgres ── -->
+  <rect x="120" y="550" width="420" height="70" rx="8" fill="#161b22" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="330" y="570" fill="#388bfd" font-size="12" font-weight="bold" text-anchor="middle">Postgres (port 5432 · PVC 1Gi)</text>
+  <rect x="130" y="578" width="118" height="16" rx="3" fill="#21262d"/>
+  <text x="189" y="589" fill="#3fb950" font-size="8" text-anchor="middle">DB: orders</text>
+  <rect x="258" y="578" width="118" height="16" rx="3" fill="#21262d"/>
+  <text x="317" y="589" fill="#3fb950" font-size="8" text-anchor="middle">DB: inventory</text>
+  <rect x="386" y="578" width="118" height="16" rx="3" fill="#21262d"/>
+  <text x="445" y="589" fill="#3fb950" font-size="8" text-anchor="middle">DB: payment_db</text>
+  <text x="330" y="612" fill="#f85149" font-size="8" text-anchor="middle">⚠ Single pod SPOF — no replication</text>
+
+  <!-- DB connectors -->
+  <line x1="207" y1="525" x2="207" y2="550" stroke="#388bfd" stroke-width="1" stroke-dasharray="2,2" marker-end="url(#arr-db)"/>
+  <line x1="407" y1="525" x2="317" y2="550" stroke="#388bfd" stroke-width="1" stroke-dasharray="2,2" marker-end="url(#arr-db)"/>
+  <line x1="607" y1="525" x2="445" y2="550" stroke="#388bfd" stroke-width="1" stroke-dasharray="2,2" marker-end="url(#arr-db)"/>
+
+  <!-- Saga flow labels -->
+  <text x="207" y="441" fill="#d29922" font-size="8" text-anchor="middle">publish</text>
+  <text x="410" y="441" fill="#d29922" font-size="8" text-anchor="middle">pub/sub</text>
+  <text x="560" y="441" fill="#d29922" font-size="8" text-anchor="middle">subscribe</text>
+
+  <!-- IAM roles -->
+  <rect x="560" y="455" width="250" height="45" rx="6" fill="#161b22" stroke="#f0883e" stroke-width="1"/>
+  <text x="685" y="473" fill="#f0883e" font-size="10" font-weight="bold" text-anchor="middle">IAM Roles (IRSA)</text>
+  <text x="685" y="489" fill="#8b949e" font-size="8" text-anchor="middle">order-saga-cluster-role · node-role · alb-controller-role</text>
+
+  <!-- ECR -->
+  <rect x="560" y="510" width="250" height="45" rx="6" fill="#161b22" stroke="#f0883e" stroke-width="1"/>
+  <text x="685" y="528" fill="#f0883e" font-size="10" font-weight="bold" text-anchor="middle">ECR Repositories</text>
+  <text x="685" y="544" fill="#8b949e" font-size="8" text-anchor="middle">order-saga/order · inventory · payment</text>
+
+  <!-- S3 + DynamoDB -->
+  <rect x="560" y="565" width="250" height="45" rx="6" fill="#161b22" stroke="#f0883e" stroke-width="1"/>
+  <text x="685" y="583" fill="#f0883e" font-size="10" font-weight="bold" text-anchor="middle">Terraform State</text>
+  <text x="685" y="599" fill="#8b949e" font-size="8" text-anchor="middle">S3: demo-terraform-eks-state-bucket · DynamoDB lock</text>
+
+  <!-- Saga flow arrow legend -->
+  <rect x="100" y="650" width="720" height="120" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="460" y="670" fill="#e6edf3" font-size="11" font-weight="bold" text-anchor="middle">Saga Flow (Choreography)</text>
+  <!-- Path A -->
+  <text x="120" y="692" fill="#3fb950" font-size="10">✅ Happy:</text>
+  <text x="200" y="692" fill="#8b949e" font-size="10">POST /orders → PENDING → order-created → inventory-reserved → payment-processed → COMPLETED</text>
+  <!-- Path B -->
+  <text x="120" y="710" fill="#f85149" font-size="10">❌ No stock:</text>
+  <text x="200" y="710" fill="#8b949e" font-size="10">POST /orders → PENDING → order-created → inventory-failed → CANCELLED</text>
+  <!-- Path C -->
+  <text x="120" y="728" fill="#d29922" font-size="10">⚠ Pay fail:</text>
+  <text x="200" y="728" fill="#8b949e" font-size="10">POST /orders → inventory-reserved → payment-failed → inventory-released → CANCELLED</text>
+  <!-- TraceId note -->
+  <text x="120" y="750" fill="#bc8cff" font-size="10">🔗 OTel:</text>
+  <text x="200" y="750" fill="#8b949e" font-size="10">Same traceId propagates through Kafka across all 3 services (7 spans per order)</text>
+
+  <!-- ── KubeOpsPilot (outside AWS) ── -->
+  <rect x="920" y="70" width="260" height="790" rx="12" fill="#161b22" stroke="#bc8cff" stroke-width="1.5"/>
+  <text x="1050" y="95" fill="#bc8cff" font-size="14" font-weight="bold" text-anchor="middle">KubeOpsPilot</text>
+  <text x="1050" y="112" fill="#8b949e" font-size="10" text-anchor="middle">Mac · port 9091 · FastAPI</text>
+
+  <!-- Signal Layer -->
+  <rect x="935" y="125" width="230" height="130" rx="6" fill="#21262d" stroke="#30363d" stroke-width="1"/>
+  <text x="1050" y="143" fill="#e6edf3" font-size="10" font-weight="bold" text-anchor="middle">Signal Layer</text>
+  <text x="945" y="161" fill="#8b949e" font-size="9">📋 kubectl logs (--since filter)</text>
+  <text x="945" y="177" fill="#8b949e" font-size="9">🔗 Jaeger traces (OTLP)</text>
+  <text x="945" y="193" fill="#8b949e" font-size="9">⚡ kubectl events</text>
+  <text x="945" y="209" fill="#8b949e" font-size="9">📈 kubectl top (metrics)</text>
+  <text x="945" y="225" fill="#8b949e" font-size="9">🏃 Pod status / describe</text>
+  <text x="945" y="241" fill="#8b949e" font-size="9">♻️  Deployment restart</text>
+
+  <!-- Knowledge Layer -->
+  <rect x="935" y="265" width="230" height="130" rx="6" fill="#21262d" stroke="#30363d" stroke-width="1"/>
+  <text x="1050" y="283" fill="#e6edf3" font-size="10" font-weight="bold" text-anchor="middle">Knowledge Layer ✅</text>
+  <text x="945" y="301" fill="#3fb950" font-size="9">📄 GitHub source code</text>
+  <text x="945" y="317" fill="#3fb950" font-size="9">   Stack trace → file + line</text>
+  <text x="945" y="333" fill="#3fb950" font-size="9">   Live code from GitHub API</text>
+  <text x="945" y="349" fill="#d29922" font-size="9">📝 Recent Git commits</text>
+  <text x="945" y="365" fill="#8b949e" font-size="9">🔮 RAG ChromaDB (Phase 2)</text>
+  <text x="945" y="381" fill="#8b949e" font-size="9">📜 Incident memory (Phase 2)</text>
+
+  <!-- Reasoning Layer -->
+  <rect x="935" y="405" width="230" height="110" rx="6" fill="#21262d" stroke="#30363d" stroke-width="1"/>
+  <text x="1050" y="423" fill="#e6edf3" font-size="10" font-weight="bold" text-anchor="middle">Reasoning Layer</text>
+  <text x="945" y="441" fill="#8b949e" font-size="9">Service context (role, known issues)</text>
+  <text x="945" y="457" fill="#8b949e" font-size="9">Distributed trace context</text>
+  <text x="945" y="473" fill="#8b949e" font-size="9">Source code at error line</text>
+  <text x="945" y="489" fill="#8b949e" font-size="9">Recent commit history</text>
+  <text x="945" y="505" fill="#8b949e" font-size="9">Rich structured prompt</text>
+
+  <!-- LLM Layer -->
+  <rect x="935" y="525" width="230" height="80" rx="6" fill="#21262d" stroke="#30363d" stroke-width="1"/>
+  <text x="1050" y="543" fill="#e6edf3" font-size="10" font-weight="bold" text-anchor="middle">LLM Layer</text>
+  <text x="945" y="561" fill="#3fb950" font-size="9">Ollama qwen2.5:14b</text>
+  <text x="945" y="577" fill="#8b949e" font-size="9">Self-hosted, no data leaves</text>
+  <text x="945" y="593" fill="#8b949e" font-size="9">temperature=0.1</text>
+
+  <!-- Output Layer -->
+  <rect x="935" y="615" width="230" height="110" rx="6" fill="#21262d" stroke="#3fb950" stroke-width="1"/>
+  <text x="1050" y="633" fill="#3fb950" font-size="10" font-weight="bold" text-anchor="middle">Diagnosis Output</text>
+  <text x="945" y="651" fill="#8b949e" font-size="9">Summary (real vs simulated)</text>
+  <text x="945" y="667" fill="#8b949e" font-size="9">Root cause + code reference</text>
+  <text x="945" y="683" fill="#8b949e" font-size="9">Error classification</text>
+  <text x="945" y="699" fill="#8b949e" font-size="9">Saga impact</text>
+  <text x="945" y="715" fill="#8b949e" font-size="9">Recommended action</text>
+
+  <!-- Phase 2+ -->
+  <rect x="935" y="735" width="230" height="110" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="1050" y="753" fill="#8b949e" font-size="10" font-weight="bold" text-anchor="middle">Roadmap</text>
+  <text x="945" y="771" fill="#8b949e" font-size="9">Phase 2: RAG ChromaDB</text>
+  <text x="945" y="787" fill="#8b949e" font-size="9">Phase 3: Git commit blame</text>
+  <text x="945" y="803" fill="#8b949e" font-size="9">Phase 4: Agentic diagnosis</text>
+  <text x="945" y="819" fill="#8b949e" font-size="9">Phase 5: JSON API + Slack</text>
+  <text x="945" y="835" fill="#8b949e" font-size="9">Phase 6: Multi-cluster</text>
+
+  <!-- Connections: KubeOpsPilot ↔ EKS -->
+  <line x1="920" y1="200" x2="862" y2="310" stroke="#8b949e" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr-gray)"/>
+  <text x="878" y="260" fill="#8b949e" font-size="8" transform="rotate(-55,878,260)">kubectl</text>
+
+  <line x1="920" y1="320" x2="812" y2="370" stroke="#bc8cff" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arr-otel)"/>
+  <text x="860" y="338" fill="#bc8cff" font-size="8">Jaeger API</text>
+
+  <line x1="935" y1="301" x2="1050" y2="301" stroke="#3fb950" stroke-width="1"/>
+  <text x="975" y="295" fill="#3fb950" font-size="8">GitHub API</text>
+
+  <!-- User arrow into ALB -->
+  <line x1="365" y1="45" x2="365" y2="130" stroke="#3fb950" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-green)"/>
+  <text x="390" y="90" fill="#3fb950" font-size="10">curl POST /orders</text>
+
+  <!-- ALB → order-service -->
+  <line x1="365" y1="195" x2="260" y2="310" stroke="#3fb950" stroke-width="1.5" marker-end="url(#arr-green)"/>
+
+  <!-- Arrow markers -->
+  <defs>
+    <marker id="arr-kafka" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#d29922"/>
+    </marker>
+    <marker id="arr-db" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#388bfd"/>
+    </marker>
+    <marker id="arr-otel" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#bc8cff"/>
+    </marker>
+    <marker id="arr-green" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#3fb950"/>
+    </marker>
+    <marker id="arr-gray" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#8b949e"/>
+    </marker>
+  </defs>
+</svg>
