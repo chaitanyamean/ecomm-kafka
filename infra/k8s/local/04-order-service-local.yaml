@@ -18,10 +18,11 @@ spec:
       containers:
         - name: order-service
           image: order-service:local
-          imagePullPolicy: Never   # use local image, don't pull from registry
+          imagePullPolicy: Never
           ports:
             - containerPort: 8080
           env:
+            # Spring datasource + kafka
             - name: SPRING_DATASOURCE_URL
               value: "jdbc:postgresql://postgres:5432/orders"
             - name: SPRING_DATASOURCE_USERNAME
@@ -36,6 +37,18 @@ spec:
                   key: password
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: "kafka:9092"
+            # OpenTelemetry via Spring Boot 4 native starter
+            - name: MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT
+              value: "http://jaeger:4318/v1/traces"
+            - name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY
+              value: "1.0"
+            - name: MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED
+              value: "false"
+            # Tiny connection pool — makes pool exhaustion easy to demonstrate
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+              value: "2"
+            - name: SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT
+              value: "5000"
           resources:
             requests:
               memory: "256Mi"

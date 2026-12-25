@@ -39,4 +39,22 @@ public class OrderProducer {
                 }
             });
     }
+
+    // ── Issue B: publishes a poison message to order-created ─────────────────
+    // inventory-service has no DLT — it will retry this message forever,
+    // blocking that consumer partition and causing all subsequent orders to
+    // pile up in PENDING status.
+    public void sendPoisonMessage(Order order) {
+        log.warn("WARN: Sending poison message to order-created topic. orderId={}", order.getId());
+        kafkaTemplate.send("order-created", order)
+            .whenComplete((result, ex) -> {
+                if (ex != null) {
+                    log.error("EXCEPTION: Failed to send poison message: {}", ex.getMessage(), ex);
+                } else {
+                    log.error("ERROR: Poison message delivered to order-created at offset={}. " +
+                              "inventory-service will now retry it indefinitely.",
+                              result.getRecordMetadata().offset());
+                }
+            });
+    }
 }

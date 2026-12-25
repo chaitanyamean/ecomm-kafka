@@ -22,6 +22,7 @@ spec:
           ports:
             - containerPort: 8082
           env:
+            # Spring datasource + kafka
             - name: SPRING_DATASOURCE_URL
               value: "jdbc:postgresql://postgres:5432/payment_db"
             - name: SPRING_DATASOURCE_USERNAME
@@ -36,6 +37,13 @@ spec:
                   key: password
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: "kafka:9092"
+            # OpenTelemetry via Spring Boot 4 native starter
+            - name: MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT
+              value: "http://jaeger:4318/v1/traces"
+            - name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY
+              value: "1.0"
+            - name: MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED
+              value: "false"
           resources:
             requests:
               memory: "256Mi"

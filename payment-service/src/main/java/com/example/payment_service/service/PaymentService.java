@@ -3,12 +3,17 @@ package com.example.payment_service.service;
 import com.example.payment_service.dto.Order;
 import com.example.payment_service.entity.Payment;
 import com.example.payment_service.repository.PaymentRepository;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
 
     private final PaymentRepository repo;
     private final KafkaTemplate<String, Object> kafkaTemplate;
@@ -18,13 +23,12 @@ public class PaymentService {
         this.kafkaTemplate = kafkaTemplate;
     }
 
+    // Use ConsumerRecord so OTel agent can read traceparent headers
     @KafkaListener(topics = "inventory-reserved", groupId = "payment-group")
-    public void processPayment(Order order) {
-        System.out.println("Processing payment for order: " + order.getId()
-                + ", productName=" + order.getProductName());
+    public void processPayment(ConsumerRecord<String, Order> record) {
+        Order order = record.value();
+        log.info("Processing payment for order: {}, productName={}", order.getId(), order.getProductName());
 
-        // Simple demo rule: fail if productName contains "FAIL" (case-insensitive).
-        // Anything else succeeds. Lets us trigger either path from a POST payload.
         String name = order.getProductName() == null ? "" : order.getProductName().toLowerCase();
         boolean paymentOk = !name.contains("fail");
 
@@ -35,11 +39,10 @@ public class PaymentService {
 
         if (paymentOk) {
             kafkaTemplate.send("payment-processed", order);
-            System.out.println("Payment processed for order: " + order.getId());
+            log.info("Payment processed for order: {}", order.getId());
         } else {
             kafkaTemplate.send("payment-failed", order);
-            System.out.println("Payment failed for order: " + order.getId());
+            log.warn("Payment failed for order: {}", order.getId());
         }
     }
-
 }

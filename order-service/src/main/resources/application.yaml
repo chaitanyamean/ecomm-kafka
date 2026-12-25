@@ -4,6 +4,10 @@ spring:
 
   kafka:
     bootstrap-servers: localhost:9092
+    listener:
+      observation-enabled: true   # enables Micrometer tracing on Kafka listeners
+    template:
+      observation-enabled: true   # enables Micrometer tracing on KafkaTemplate (producer)
     consumer:
       group-id: order-group
       auto-offset-reset: earliest
@@ -23,9 +27,40 @@ spring:
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 2          # intentionally tiny — makes pool exhaustion easy to trigger
+      connection-timeout: 5000      # fail fast after 5s (default 30s — too slow for demo)
 
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: update
     show-sql: true
+
+# ── OpenTelemetry / Micrometer Tracing ───────────────────────────────────────
+# Spring Boot 4 native tracing config via Micrometer + OTel bridge.
+# OTLP endpoint is overridden by MANAGEMENT_OTLP_TRACING_ENDPOINT env var in K8s.
+management:
+  tracing:
+    sampling:
+      probability: 1.0           # trace every request (use 0.1 in production)
+    propagation:
+      type: W3C                  # W3C traceparent — works with Kafka headers
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces   # overridden in K8s
+  otlp:
+    metrics:
+      export:
+        enabled: false   # Jaeger doesn't accept metrics — disable to avoid connection errors
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+# Log pattern — Micrometer injects traceId/spanId into MDC automatically
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} [traceId=%X{traceId} spanId=%X{spanId}] - %msg%n"

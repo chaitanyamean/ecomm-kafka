@@ -1,0 +1,117 @@
+# ── Postgres WITHOUT readiness probe — simulates startup ordering issue ───────
+# When you apply this and restart services simultaneously, Spring Boot services
+# try to connect before Postgres is ready → CrashLoopBackOff.
+#
+# HOW TO TRIGGER the startup ordering issue:
+#   kubectl apply -f infra/k8s/local/01-postgres-no-probe.yaml
+#   kubectl rollout restart deployment/postgres -n order-saga
+#   # Immediately restart all services before postgres is ready:
+#   kubectl rollout restart deployment/order-service deployment/inventory-service deployment/payment-service -n order-saga
+#
+# WHAT YOU SEE:
+#   kubectl get pods -n order-saga
+#   → order-service: CrashLoopBackOff (RESTARTS: 3, 4, 5...)
+#   kubectl logs -n order-saga deployment/order-service
+#   → HikariPool-1 - Failed to validate connection
+#   → Failed to obtain JDBC Connection
+#
+# HOW TO RECOVER:
+#   kubectl apply -f infra/k8s/local/01-postgres-local.yaml   (restores probe)
+#   kubectl rollout restart deployment/postgres -n order-saga
+#   kubectl rollout restart deployment/order-service deployment/inventory-service deployment/payment-service -n order-saga
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: order-saga
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: order-saga
+data:
+  init-db.sql: |
+    CREATE DATABASE inventory;
+    CREATE DATABASE payment_db;
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: order-saga
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: password
+            - name: POSTGRES_DB
+              value: orders
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+          # ⚠ NO readiness probe here intentionally
+          # K8s marks postgres Ready immediately, services start connecting
+          # before postgres is actually accepting connections → crash on startup
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: postgres-pvc
+        - name: init-script
+          configMap:
+            name: postgres-init
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: order-saga
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
