@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: ai-service
+
+  # ── Datasource — defined explicitly in InventoryDataSourceConfig ─────────────
+  # Both orders and inventory use named JdbcTemplate beans (no JPA auto-config).
+  datasource:
+    url: jdbc:postgresql://localhost:5433/orders?gssEncMode=disable
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  # ── Disable JPA auto-configuration ──────────────────────────────────────────
+  # We use plain JdbcTemplate for both DBs to avoid multi-DataSource JPA issues.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+
+  # ── Spring AI — Ollama ───────────────────────────────────────────────────────
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: qwen2.5:14b  # best quality tool calling from your pulled models
+          temperature: 0.0  # deterministic — better for tool/data queries
+
+    # ── MCP Server ─────────────────────────────────────────────────────────────
+    # Exposes OrderSagaMcpTools over HTTP so any MCP client can call them.
+    # Try it: POST http://localhost:8083/mcp
+    mcp:
+      server:
+        name: order-saga-mcp-server
+        version: 1.0.0
+        protocol: STATELESS   # no session handshake — every request stands alone, curl-friendly
+
+# ── Secondary datasource (inventory DB) ─────────────────────────────────────
+inventory:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/inventory?gssEncMode=disable
+    username: postgres
+    password: postgres
+
+server:
+  port: 8083

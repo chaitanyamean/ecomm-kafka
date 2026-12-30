@@ -1,0 +1,10 @@
+com/example/ai_service/mcp/OrderSagaMcpTools.class
+com/example/ai_service/tools/OrderSagaTools.class
+com/example/ai_service/controller/AiController$AskRequest.class
+com/example/ai_service/config/CorsConfig.class
+com/example/ai_service/config/InventoryDataSourceConfig.class
+com/example/ai_service/config/CorsConfig$1.class
+com/example/ai_service/config/ChatClientConfig.class
+com/example/ai_service/controller/AiController$AskResponse.class
+com/example/ai_service/AiServiceApplication.class
+com/example/ai_service/controller/AiController.class

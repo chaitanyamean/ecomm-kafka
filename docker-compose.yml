@@ -118,5 +118,32 @@ services:
     ports:
       - "8082:8082"
 
+  # ---------------------------------------------------------------------------
+  # ai-service — Spring AI agent with Ollama + MCP server
+  # ---------------------------------------------------------------------------
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: order-saga-ai
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Primary datasource — orders DB
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orders
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      # Secondary datasource — inventory DB
+      INVENTORY_DATASOURCE_URL: jdbc:postgresql://postgres:5432/inventory
+      INVENTORY_DATASOURCE_USERNAME: postgres
+      INVENTORY_DATASOURCE_PASSWORD: postgres
+      # Ollama runs on the host machine, not inside Docker
+      SPRING_AI_OLLAMA_BASE_URL: http://host.docker.internal:11434
+    ports:
+      - "8083:8083"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   postgres-data:
